@@ -137,84 +137,16 @@ Deno.serve(async (req: Request) => {
   }
 
   // 4. Future Paid Provider Integration Entry Point (runs ONLY when Edge Secrets are explicitly configured)
-  // Step A: Verify credits balance before starting external job
-  const { data: profile } = await dbClient
-    .from('profiles')
-    .select('credits_balance')
-    .eq('id', activeUserId)
-    .maybeSingle();
-
-  if (profile && profile.credits_balance < videoRequest.estimated_credits) {
-    return jsonResponse(
-      {
-        ok: false,
-        errorCode: 'INSUFFICIENT_CREDITS',
-        requiredCredits: videoRequest.estimated_credits,
-        availableCredits: profile.credits_balance,
-      },
-      402
-    );
-  }
-
-  // Step B: Mark request and linked project as processing before dispatching to external provider
-  const processingTimestamp = new Date().toISOString();
-  const { error: markProcessingError } = await dbClient
-    .from('video_requests')
-    .update({
-      status: 'processing',
-      error_message: null,
-      updated_at: processingTimestamp,
-    })
-    .eq('id', videoRequest.id)
-    .eq('user_id', activeUserId);
-
-  if (markProcessingError) {
-    return jsonResponse({ ok: false, errorCode: 'DB_UPDATE_FAILED' }, 500);
-  }
-
-  await dbClient
-    .from('video_projects')
-    .update({
-      status: 'processing',
-      error_message: null,
-      updated_at: processingTimestamp,
-    })
-    .eq('request_id', videoRequest.id)
-    .eq('user_id', activeUserId);
-
-  // Step C: Provider adapter placeholder — wire Runway / Luma / Veo HTTP calls here in Phase 3
-  // Returning safe fallback status until the chosen provider adapter is activated.
-  const fallbackTimestamp = new Date().toISOString();
-  const pendingMessage = `Provider adapter for "${providerName}" is awaiting implementation.`;
-  await dbClient
-    .from('video_requests')
-    .update({
-      status: 'saved',
-      provider_required: true,
-      error_message: pendingMessage,
-      updated_at: fallbackTimestamp,
-    })
-    .eq('id', videoRequest.id)
-    .eq('user_id', activeUserId);
-
-  await dbClient
-    .from('video_projects')
-    .update({
-      status: 'saved',
-      provider_required: true,
-      error_message: pendingMessage,
-      updated_at: fallbackTimestamp,
-    })
-    .eq('request_id', videoRequest.id)
-    .eq('user_id', activeUserId);
-
+  // No provider adapter is implemented yet. Do not mark the request as processing,
+  // reserve/deduct credits, or claim a job exists until a real adapter is installed.
   return jsonResponse({
-    ok: true,
+    ok: false,
     mode: 'provider',
     providerConnected: false,
     providerName,
     requestId: videoRequest.id,
-    status: 'saved',
+    status: videoRequest.status as RequestStatus,
     messageCode: 'PROVIDER_ADAPTER_PENDING',
+    errorCode: 'PROVIDER_ADAPTER_PENDING',
   });
 });

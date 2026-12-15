@@ -28,12 +28,10 @@ create policy "Users can view their own profile"
   to authenticated
   using (auth.uid() = id);
 
+-- Intentionally do not create a client UPDATE policy for profiles.
+-- Plan changes and credit balances must only be changed by trusted server-side
+-- payment/webhook or administrative code, never by a browser using the anon key.
 drop policy if exists "Users can update their own profile" on public.profiles;
-create policy "Users can update their own profile"
-  on public.profiles for update
-  to authenticated
-  using (auth.uid() = id)
-  with check (auth.uid() = id);
 
 -- 2. AI Video Projects & Requests (User-Scoped via RLS)
 create table if not exists public.video_requests (
@@ -48,6 +46,9 @@ create table if not exists public.video_requests (
   status text not null default 'saved',
   provider_required boolean not null default true,
   error_message text,
+  provider_name text,
+  provider_job_id text,
+  output_video_url text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -258,6 +259,9 @@ create table if not exists public.video_projects (
   status text not null default 'saved',
   provider_required boolean not null default true,
   error_message text,
+  provider_name text,
+  provider_job_id text,
+  output_video_url text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );

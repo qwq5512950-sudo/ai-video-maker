@@ -1295,48 +1295,14 @@ export const dataService = {
   },
 
   async selectPlanPreview(userId: string, planId: PlanId): Promise<UserProfile> {
+    // A browser client must never grant paid plans or mint credits. Real subscriptions
+    // must be confirmed by a trusted server-side payment webhook.
+    if (!isLocalUser(userId)) {
+      throw new Error('PAYMENT_SETUP_REQUIRED');
+    }
+
     const allowance = PLAN_ALLOWANCES[planId];
 
-    if (!isLocalUser(userId)) {
-      assertValidSupabaseEnv();
-    }
-
-    if (isSupabaseConfigured && supabase && !isLocalUser(userId)) {
-      try {
-        const { data: authData, error: authError } = await supabase.auth.getUser();
-        if (authError || !authData.user) {
-          throw new Error('AUTH_REQUIRED');
-        }
-        const { data: rawData, error } = await supabase
-          .from('profiles')
-          .update({
-            plan_id: planId,
-            credits_monthly_allowance: allowance,
-            credits_balance: allowance,
-            updated_at: new Date().toISOString(),
-          })
-          .eq('id', authData.user.id)
-          .select()
-          .single();
-        const data = rawData as ProfileRow | null;
-        if (error || !data) throw mapSupabaseDbError(error, 'SAVE_FAILED');
-        return {
-          id: data.id,
-          fullName: data.full_name,
-          email: data.email,
-          planId: data.plan_id,
-          creditsBalance: data.credits_balance,
-          creditsMonthlyAllowance: data.credits_monthly_allowance,
-          preferredLanguage: data.preferred_language,
-          createdAt: data.created_at,
-        };
-      } catch (err) {
-        if (err instanceof Error && KNOWN_ERROR_CODES.has(err.message)) {
-          throw err;
-        }
-        throw mapSupabaseDbError(err, 'SAVE_FAILED');
-      }
-    }
 
     const users = readLocalUsers();
     const updated = users.map((u) =>

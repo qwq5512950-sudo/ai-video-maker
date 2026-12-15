@@ -26,6 +26,13 @@ export function PricingPage({ t, user, onSelectPlan, onNavigate }: PricingPagePr
     try {
       await onSelectPlan(planId);
       setToastMessage(t.pricing.planUpdatedToast);
+    } catch (error) {
+      const code = error instanceof Error ? error.message : 'UNKNOWN_ERROR';
+      setToastMessage(
+        code === 'PAYMENT_SETUP_REQUIRED'
+          ? t.pricing.mvpBillingNoticeBody
+          : code
+      );
     } finally {
       setUpdatingPlan(null);
     }
