@@ -1,0 +1,6 @@
+{
+  "name": "AI Video Maker",
+  "description": "Bilingual Arabic & English AI video production workspace for crafting prompts, configuring aspect ratios, tracking credits, and managing video generation requests.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
