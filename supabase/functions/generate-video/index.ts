@@ -1,38 +1,18 @@
-// Supabase Edge Function: generate-video
-// Secure server-side orchestrator for AI Video Maker.
-// All AI provider API keys and Supabase service keys live ONLY in Supabase Edge Secrets (Deno.env).
-// No paid external AI provider API is called until AI_VIDEO_PROVIDER_API_KEY is configured by the project owner.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers':
+    'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-type RequestStatus = 'saved' | 'processing' | 'completed' | 'failed';
-
-interface DispatchPayload {
-  requestId?: string;
-  action?: 'dispatch' | 'status';
-  mode?: 'demo' | 'provider';
-}
-
-function jsonResponse(body: Record<string, unknown>, status = 200): Response {
+function reply(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: {
-      ...corsHeaders,
-      'Content-Type': 'application/json',
-    },
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   });
-}
-
-function isUuid(value: string): boolean {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-    value.trim()
-  );
 }
 
 Deno.serve(async (req: Request) => {
@@ -41,112 +21,224 @@ Deno.serve(async (req: Request) => {
   }
 
   if (req.method !== 'POST') {
-    return jsonResponse({ ok: false, errorCode: 'METHOD_NOT_ALLOWED' }, 405);
+    return reply({ ok: false, errorCode: 'METHOD_NOT_ALLOWED' }, 405);
   }
 
-  const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
-  const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
-  const supabaseServiceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+  const url = Deno.env.get('SUPABASE_URL') ?? '';
+  const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+  const magicKey = Deno.env.get('MAGIC_HOUR_API_KEY') ?? '';
+  const provider = Deno.env.get('AI_VIDEO_PROVIDER') ?? '';
 
-  if (!supabaseUrl || !supabaseAnonKey) {
-    return jsonResponse({ ok: false, errorCode: 'EDGE_ENV_NOT_CONFIGURED' }, 500);
+  if (!url || !anonKey) {
+    return reply({ ok: false, errorCode: 'EDGE_ENV_NOT_CONFIGURED' }, 500);
   }
 
-  const authHeader = req.headers.get('Authorization') ?? '';
-  if (!authHeader.toLowerCase().startsWith('bearer ')) {
-    return jsonResponse({ ok: false, errorCode: 'AUTH_REQUIRED' }, 401);
+  const authorization = req.headers.get('Authorization') ?? '';
+
+  if (!authorization.toLowerCase().startsWith('bearer ')) {
+    return reply({ ok: false, errorCode: 'AUTH_REQUIRED' }, 401);
   }
 
-  // 1. Verify caller identity strictly via Supabase Auth JWT
-  const userClient = createClient(supabaseUrl, supabaseAnonKey, {
-    global: { headers: { Authorization: authHeader } },
+  const userClient = createClient(url, anonKey, {
+    global: { headers: { Authorization: authorization } },
     auth: { persistSession: false },
   });
 
-  const { data: authData, error: authError } = await userClient.auth.getUser();
-  if (authError || !authData?.user) {
-    return jsonResponse({ ok: false, errorCode: 'AUTH_REQUIRED' }, 401);
+  const { data: authData, error: authError } =
+    await userClient.auth.getUser();
+
+  if (authError || !authData.user) {
+    return reply({ ok: false, errorCode: 'AUTH_REQUIRED' }, 401);
   }
 
-  const activeUserId = authData.user.id;
+  const userId = authData.user.id;
 
-  let payload: DispatchPayload;
+  let payload: {
+    requestId?: string;
+    action?: string;
+  };
+
   try {
-    payload = (await req.json()) as DispatchPayload;
+    payload = await req.json();
   } catch {
-    return jsonResponse({ ok: false, errorCode: 'INVALID_JSON' }, 400);
+    return reply({ ok: false, errorCode: 'INVALID_JSON' }, 400);
   }
 
-  const requestId = typeof payload.requestId === 'string' ? payload.requestId.trim() : '';
-  if (!requestId || !isUuid(requestId)) {
-    return jsonResponse({ ok: false, errorCode: 'INVALID_REQUEST_ID' }, 400);
+  const requestId = payload.requestId?.trim() ?? '';
+
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+    return reply({ ok: false, errorCode: 'INVALID_REQUEST_ID' }, 400);
   }
 
-  const action = payload.action === 'status' ? 'status' : 'dispatch';
-  const requestedMode = payload.mode === 'provider' ? 'provider' : 'demo';
-
-  // Use user-scoped client (respects RLS) or service client with explicit user_id ownership check
-  const dbClient = supabaseServiceRoleKey
-    ? createClient(supabaseUrl, supabaseServiceRoleKey, { auth: { persistSession: false } })
+  const db = serviceKey
+    ? createClient(url, serviceKey, {
+        auth: { persistSession: false },
+      })
     : userClient;
 
-  // 2. Load request and verify ownership
-  const { data: videoRequest, error: fetchError } = await dbClient
+  const { data: video, error: loadError } = await db
     .from('video_requests')
     .select('*')
     .eq('id', requestId)
-    .eq('user_id', activeUserId)
+    .eq('user_id', userId)
     .maybeSingle();
 
-  if (fetchError) {
-    return jsonResponse({ ok: false, errorCode: 'DB_LOAD_FAILED' }, 500);
-  }
-  if (!videoRequest) {
-    return jsonResponse({ ok: false, errorCode: 'PROJECT_NOT_FOUND' }, 404);
+  if (loadError) {
+    return reply({ ok: false, errorCode: 'DB_LOAD_FAILED' }, 500);
   }
 
-  if (action === 'status') {
-    return jsonResponse({
+  if (!video) {
+    return reply({ ok: false, errorCode: 'PROJECT_NOT_FOUND' }, 404);
+  }
+
+  if (!magicKey || provider.trim().toLowerCase() !== 'magichour') {
+    return reply({
+      ok: false,
+      errorCode: 'PROVIDER_NOT_CONFIGURED',
+      message: 'Magic Hour API key or provider configuration is missing.',
+    }, 503);
+  }
+
+  // Check an existing generation job without charging again.
+  if (payload.action === 'status' || video.provider_job_id) {
+    if (!video.provider_job_id) {
+      return reply({
+        ok: true,
+        requestId,
+        status: video.status,
+        message: 'No provider job has been created yet.',
+      });
+    }
+
+    const statusResponse = await fetch(
+      `https://api.magichour.ai/v1/video-projects/${encodeURIComponent(video.provider_job_id)}`,
+      {
+        headers: {
+          Authorization: `Bearer ${magicKey}`,
+          Accept: 'application/json',
+        },
+      },
+    );
+
+    const result = await statusResponse.json();
+
+    if (!statusResponse.ok) {
+      return reply({
+        ok: false,
+        errorCode: 'PROVIDER_STATUS_FAILED',
+        providerMessage: result.message ?? 'Could not retrieve video status.',
+      }, 502);
+    }
+
+    const providerStatus = result.status;
+    const newStatus =
+      providerStatus === 'complete' ? 'completed' :
+      providerStatus === 'error' || providerStatus === 'canceled' ? 'failed' :
+      'processing';
+
+    const outputUrl =
+      providerStatus === 'complete' && Array.isArray(result.downloads)
+        ? result.downloads[0]?.url ?? null
+        : video.output_video_url;
+
+    const { error: updateError } = await db
+      .from('video_requests')
+      .update({
+        status: newStatus,
+        output_video_url: outputUrl,
+        error_message: providerStatus === 'error'
+          ? JSON.stringify(result.error ?? 'Video generation failed')
+          : null,
+      })
+      .eq('id', requestId)
+      .eq('user_id', userId);
+
+    if (updateError) {
+      return reply({ ok: false, errorCode: 'DB_UPDATE_FAILED' }, 500);
+    }
+
+    return reply({
       ok: true,
-      requestId: videoRequest.id,
-      status: videoRequest.status as RequestStatus,
-      providerRequired: Boolean(videoRequest.provider_required),
-      providerConnected: Boolean(Deno.env.get('AI_VIDEO_PROVIDER_API_KEY')),
-      errorMessage: videoRequest.error_message ?? null,
-      providerName: (videoRequest as { provider_name?: string | null }).provider_name ?? null,
-      providerJobId: (videoRequest as { provider_job_id?: string | null }).provider_job_id ?? null,
-      outputVideoUrl: (videoRequest as { output_video_url?: string | null }).output_video_url ?? null,
+      requestId,
+      status: newStatus,
+      providerStatus,
+      outputVideoUrl: outputUrl,
+      providerJobId: video.provider_job_id,
     });
   }
 
-  // 3. Free Demo Mode or Unconfigured Paid Provider:
-  // Never call paid APIs and never simulate a fake generated video.
-  const providerName = (Deno.env.get('AI_VIDEO_PROVIDER') ?? '').trim();
-  const providerApiKey = (Deno.env.get('AI_VIDEO_PROVIDER_API_KEY') ?? '').trim();
-
-  if (requestedMode === 'demo' || !providerApiKey || !providerName) {
-    return jsonResponse({
-      ok: true,
-      mode: 'demo',
-      providerConnected: false,
-      requestId: videoRequest.id,
-      status: videoRequest.status as RequestStatus,
-      providerRequired: true,
-      messageCode: 'DEMO_MODE_NO_REAL_VIDEO',
-    });
+  if (!video.prompt?.trim()) {
+    return reply({ ok: false, errorCode: 'PROMPT_REQUIRED' }, 400);
   }
 
-  // 4. Future Paid Provider Integration Entry Point (runs ONLY when Edge Secrets are explicitly configured)
-  // No provider adapter is implemented yet. Do not mark the request as processing,
-  // reserve/deduct credits, or claim a job exists until a real adapter is installed.
-  return jsonResponse({
-    ok: false,
+  const duration = Number(video.duration_seconds);
+
+  if (![5, 10, 15, 30].includes(duration)) {
+    return reply({ ok: false, errorCode: 'INVALID_DURATION' }, 400);
+  }
+
+  // Create a REAL video generation job.
+  const generationResponse = await fetch(
+    'https://api.magichour.ai/v1/text-to-video',
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${magicKey}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        end_seconds: duration,
+        style: { prompt: video.prompt },
+        aspect_ratio: video.aspect_ratio || '16:9',
+        audio: false,
+        model: 'ltx-2.5',
+        resolution: '480p',
+        name: video.title || 'AI Video Maker Project',
+      }),
+    },
+  );
+
+  const generated = await generationResponse.json();
+
+  if (!generationResponse.ok || !generated.id) {
+    return reply({
+      ok: false,
+      errorCode: 'VIDEO_GENERATION_FAILED',
+      providerMessage: generated.message ?? generated.error ?? 'Magic Hour request failed.',
+    }, 502);
+  }
+
+  const { error: saveError } = await db
+    .from('video_requests')
+    .update({
+      status: 'processing',
+      provider_required: true,
+      provider_name: 'magichour',
+      provider_job_id: generated.id,
+      error_message: null,
+    })
+    .eq('id', requestId)
+    .eq('user_id', userId);
+
+  if (saveError) {
+    return reply({
+      ok: false,
+      errorCode: 'DB_SAVE_FAILED',
+      providerJobId: generated.id,
+      message: 'The provider created a job, but saving its ID failed.',
+    }, 500);
+  }
+
+  return reply({
+    ok: true,
     mode: 'provider',
-    providerConnected: false,
-    providerName,
-    requestId: videoRequest.id,
-    status: videoRequest.status as RequestStatus,
-    messageCode: 'PROVIDER_ADAPTER_PENDING',
-    errorCode: 'PROVIDER_ADAPTER_PENDING',
-  });
+    providerName: 'magichour',
+    requestId,
+    providerJobId: generated.id,
+    status: 'processing',
+    creditsCharged: generated.credits_charged ?? null,
+    message: 'Real video generation has started.',
+  }, 202);
 });
