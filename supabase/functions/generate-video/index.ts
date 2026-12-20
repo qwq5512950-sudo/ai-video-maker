@@ -27,8 +27,8 @@ Deno.serve(async (req: Request) => {
   const url = Deno.env.get('SUPABASE_URL') ?? '';
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-  const magicKey = Deno.env.get('MAGIC_HOUR_API_KEY') ?? '';
-  const provider = Deno.env.get('AI_VIDEO_PROVIDER') ?? '';
+  const magicKey = Deno.env.get('MAGIC_HOUR_API_KEY') ?? Deno.env.get('AI_VIDEO_PROVIDER_API_KEY') ?? '';
+  const provider = Deno.env.get('AI_VIDEO_PROVIDER') ?? (magicKey ? 'magichour' : '');
 
   if (!url || !anonKey) {
     return reply({ ok: false, errorCode: 'EDGE_ENV_NOT_CONFIGURED' }, 500);
@@ -158,8 +158,26 @@ Deno.serve(async (req: Request) => {
       return reply({ ok: false, errorCode: 'DB_UPDATE_FAILED' }, 500);
     }
 
+    // Keep the user's project list synchronized with the canonical request row.
+    await db
+      .from('video_projects')
+      .update({
+        status: newStatus,
+        output_video_url: outputUrl,
+        provider_name: 'magichour',
+        provider_job_id: video.provider_job_id,
+        error_message: providerStatus === 'error'
+          ? JSON.stringify(result.error ?? 'Video generation failed')
+          : null,
+      })
+      .eq('request_id', requestId)
+      .eq('user_id', userId);
+
     return reply({
       ok: true,
+      mode: 'provider',
+      providerConnected: true,
+      providerName: 'magichour',
       requestId,
       status: newStatus,
       providerStatus,
@@ -187,6 +205,8 @@ Deno.serve(async (req: Request) => {
         Authorization: `Bearer ${magicKey}`,
         'Content-Type': 'application/json',
         Accept: 'application/json',
+        // Repeated dispatches for the same request must not create duplicate paid jobs.
+        'Idempotency-Key': requestId,
       },
       body: JSON.stringify({
         end_seconds: duration,
@@ -231,9 +251,22 @@ Deno.serve(async (req: Request) => {
     }, 500);
   }
 
+  await db
+    .from('video_projects')
+    .update({
+      status: 'processing',
+      provider_required: true,
+      provider_name: 'magichour',
+      provider_job_id: generated.id,
+      error_message: null,
+    })
+    .eq('request_id', requestId)
+    .eq('user_id', userId);
+
   return reply({
     ok: true,
     mode: 'provider',
+    providerConnected: true,
     providerName: 'magichour',
     requestId,
     providerJobId: generated.id,

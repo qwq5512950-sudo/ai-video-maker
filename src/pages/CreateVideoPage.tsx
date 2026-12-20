@@ -99,6 +99,10 @@ export function CreateVideoPage({
         return t.studio.edgeMessages.providerPending;
       case 'EDGE_FUNCTION_NOT_DEPLOYED':
         return t.studio.edgeMessages.edgeNotDeployed;
+      case 'VIDEO_GENERATION_FAILED':
+      case 'PROVIDER_STATUS_FAILED':
+      case 'PROVIDER_ERROR':
+        return t.studio.edgeMessages.providerPending;
       default:
         return t.studio.edgeMessages.demoSaved;
     }

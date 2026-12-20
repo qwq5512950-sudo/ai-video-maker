@@ -8,7 +8,10 @@ export type EdgeMessageCode =
   | 'PROVIDER_NOT_CONFIGURED'
   | 'EDGE_FUNCTION_NOT_DEPLOYED'
   | 'PROVIDER_ADAPTER_PENDING'
-  | 'AUTH_REQUIRED';
+  | 'AUTH_REQUIRED'
+  | 'VIDEO_GENERATION_FAILED'
+  | 'PROVIDER_STATUS_FAILED'
+  | 'PROVIDER_ERROR';
 
 export interface EdgeDispatchResult {
   ok: boolean;
@@ -75,8 +78,8 @@ export const edgeVideoService = {
           };
         }
         return {
-          ok: true,
-          mode: 'demo',
+          ok: false,
+          mode: params.mode,
           providerConnected: false,
           status: 'saved',
           messageCode: 'EDGE_FUNCTION_NOT_DEPLOYED',
@@ -86,7 +89,10 @@ export const edgeVideoService = {
         };
       }
 
-      const payload = (data ?? {}) as Partial<EdgeDispatchResult> & { errorCode?: string };
+      const payload = (data ?? {}) as Partial<EdgeDispatchResult> & {
+        errorCode?: string;
+        providerMessage?: string;
+      };
       if (payload.errorCode === 'AUTH_REQUIRED') {
         return {
           ok: false,
@@ -100,6 +106,23 @@ export const edgeVideoService = {
         };
       }
 
+      const mappedMessageCode: EdgeMessageCode =
+        payload.errorCode === 'PROVIDER_NOT_CONFIGURED'
+          ? 'PROVIDER_NOT_CONFIGURED'
+          : payload.errorCode === 'VIDEO_GENERATION_FAILED'
+            ? 'VIDEO_GENERATION_FAILED'
+            : payload.errorCode === 'PROVIDER_STATUS_FAILED'
+              ? 'PROVIDER_STATUS_FAILED'
+              : payload.errorCode === 'PROJECT_NOT_FOUND'
+                ? 'PROVIDER_ERROR'
+                : payload.errorCode
+                  ? 'PROVIDER_ERROR'
+                  : payload.messageCode === 'PROVIDER_NOT_CONFIGURED' ||
+                      payload.messageCode === 'EDGE_FUNCTION_NOT_DEPLOYED' ||
+                      payload.messageCode === 'PROVIDER_ADAPTER_PENDING'
+                    ? payload.messageCode
+                    : 'DEMO_MODE_NO_REAL_VIDEO';
+
       const safeStatus: VideoRequestStatus =
         payload.status === 'processing' ||
         payload.status === 'completed' ||
@@ -109,16 +132,10 @@ export const edgeVideoService = {
 
       return {
         ok: Boolean(payload.ok ?? true),
-        mode: payload.mode === 'provider' ? 'provider' : 'demo',
-        providerConnected: Boolean(payload.providerConnected),
+        mode: payload.mode === 'provider' ? 'provider' : params.mode,
+        providerConnected: Boolean(payload.providerConnected ?? (params.mode === 'provider' && Boolean(payload.ok))),
         status: safeStatus,
-        messageCode:
-          payload.messageCode === 'PROVIDER_ADAPTER_PENDING' ||
-          payload.messageCode === 'PROVIDER_NOT_CONFIGURED' ||
-          payload.messageCode === 'EDGE_FUNCTION_NOT_DEPLOYED' ||
-          payload.messageCode === 'AUTH_REQUIRED'
-            ? payload.messageCode
-            : 'DEMO_MODE_NO_REAL_VIDEO',
+        messageCode: mappedMessageCode,
         providerName: typeof payload.providerName === 'string' ? payload.providerName : null,
         providerJobId: typeof payload.providerJobId === 'string' ? payload.providerJobId : null,
         outputVideoUrl: isValidVideoUrl(payload.outputVideoUrl)
@@ -127,8 +144,8 @@ export const edgeVideoService = {
       };
     } catch {
       return {
-        ok: true,
-        mode: 'demo',
+        ok: false,
+        mode: params.mode,
         providerConnected: false,
         status: 'saved',
         messageCode: 'EDGE_FUNCTION_NOT_DEPLOYED',
