@@ -186,7 +186,7 @@ $$;
 
 alter table public.video_requests
   add constraint video_requests_duration_seconds_check
-  check (duration_seconds in (5, 10, 15, 30)) not valid;
+  check (duration_seconds in (3, 5, 10, 15, 30)) not valid;
 
 alter table public.video_requests
   add constraint video_requests_aspect_ratio_check
@@ -293,7 +293,7 @@ $$;
 
 alter table public.video_projects
   add constraint video_projects_duration_seconds_check
-  check (duration_seconds in (5, 10, 15, 30)) not valid;
+  check (duration_seconds in (3, 5, 10, 15, 30)) not valid;
 
 alter table public.video_projects
   add constraint video_projects_aspect_ratio_check
