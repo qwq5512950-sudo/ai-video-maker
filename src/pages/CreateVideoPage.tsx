@@ -42,7 +42,7 @@ export function CreateVideoPage({
   onRequireAuth,
   onNavigate,
 }: CreateVideoPageProps) {
-  const [executionMode, setExecutionMode] = useState<StudioExecutionMode>('demo');
+  const [executionMode, setExecutionMode] = useState<StudioExecutionMode>('provider');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [savedRequest, setSavedRequest] = useState<VideoRequest | null>(null);
   const [edgeStatusNote, setEdgeStatusNote] = useState<string | null>(null);
@@ -102,8 +102,11 @@ export function CreateVideoPage({
       case 'VIDEO_GENERATION_FAILED':
       case 'PROVIDER_STATUS_FAILED':
       case 'PROVIDER_ERROR':
-        return t.studio.edgeMessages.providerPending;
+        return lang === 'ar' ? 'تعذر إكمال طلب الفيديو. افتح المشروع وتحقق من حالة المهمة.' : 'The video job could not be completed. Open the project and check its status.';
       default:
+        if (edgeResult.mode === 'provider' && edgeResult.ok) {
+          return lang === 'ar' ? 'تم إرسال الفيديو إلى Magic Hour وبدأت المعالجة. افتح «مشاريعي» لمتابعة النتيجة.' : 'Sent to Magic Hour. Rendering has started; open My Projects to track the result.';
+        }
         return t.studio.edgeMessages.demoSaved;
     }
   };
@@ -179,10 +182,10 @@ export function CreateVideoPage({
           <Info className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" aria-hidden="true" />
           <div className="space-y-1">
             <h2 className="text-sm font-semibold text-amber-100">
-              {t.studio.providerNoticeTitle}
+              {lang === 'ar' ? 'التوليد الحقيقي عبر Magic Hour' : 'Real video generation with Magic Hour'}
             </h2>
             <p className="text-sm leading-relaxed text-amber-100/80">
-              {t.studio.providerNoticeBody}
+              {lang === 'ar' ? 'يرسل الوضع الافتراضي طلبك إلى Magic Hour باستخدام مفتاح محفوظ على الخادم. تُحاسب تكلفة التوليد في حساب Magic Hour، وقد تستغرق المعالجة بعض الوقت.' : 'The default mode sends your prompt to Magic Hour using a server-side API key. Generation charges your Magic Hour account and rendering may take some time.'}
             </p>
           </div>
         </div>
@@ -230,7 +233,7 @@ export function CreateVideoPage({
                   {t.studio.resultBannerTitle}
                 </h2>
                 <p className="text-sm leading-relaxed text-slate-300">
-                  {t.studio.resultBannerBody}
+                  {edgeStatusNote && edgeStatusNote.includes('Magic Hour') ? (lang === 'ar' ? 'تم تسجيل الطلب في سجل المشروع. ستظهر معاينة الفيديو بعد اكتمال المعالجة.' : 'The request is saved in your project history. The video preview appears when rendering completes.') : t.studio.resultBannerBody}
                 </p>
                 <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-cyan-200/90">
                   <span className="font-medium text-white">{savedRequest.title}</span>
@@ -367,6 +370,7 @@ export function CreateVideoPage({
                     <button
                       key={sec}
                       type="button"
+                      disabled={executionMode === 'provider' && sec > 10}
                       onClick={() => handleDurationChange(sec)}
                       aria-pressed={isSelected}
                       className={`min-h-[44px] rounded-xl border px-3 py-2 text-sm font-semibold font-mono-num transition-colors ${
@@ -440,9 +444,9 @@ export function CreateVideoPage({
                     : 'border-white/10 bg-[#090B12] hover:border-white/25'
                 }`}
               >
-                <div className="text-xs font-semibold text-white">{t.studio.edgeModeTitle}</div>
+                <div className="text-xs font-semibold text-white">{lang === 'ar' ? 'Magic Hour – توليد حقيقي' : 'Magic Hour – Real generation'}</div>
                 <p className="mt-1 text-xs leading-relaxed text-slate-400">
-                  {t.studio.edgeModeDesc}
+                  {lang === 'ar' ? 'يرسل الطلب إلى مزود الفيديو الحقيقي عبر الخادم. قد تُخصم أرصدة من حساب Magic Hour.' : 'Submits the request to the real video provider through the server. Magic Hour credits may be charged.'}
                 </p>
               </button>
             </div>
@@ -468,7 +472,7 @@ export function CreateVideoPage({
                 </span>
                 <span className="text-xs text-cyan-300">{t.studio.creditsUnit}</span>
               </div>
-              <p className="text-xs text-slate-500">{t.studio.creditsNote}</p>
+              <p className="text-xs text-slate-500">{executionMode === 'provider' ? (lang === 'ar' ? 'تُخصم تكلفة التوليد من حساب Magic Hour عند قبول الطلب، وليست من رصيد المنصة التجريبي.' : 'Magic Hour charges its own account when the request is accepted; this is separate from platform demo credits.') : t.studio.creditsNote}</p>
             </div>
 
             <button
