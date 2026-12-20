@@ -104,7 +104,13 @@ export function CreateVideoPage({
       case 'VIDEO_GENERATION_FAILED':
       case 'PROVIDER_STATUS_FAILED':
       case 'PROVIDER_ERROR':
-        return lang === 'ar' ? 'تعذر إكمال طلب الفيديو. افتح المشروع وتحقق من حالة المهمة.' : 'The video job could not be completed. Open the project and check its status.';
+        return edgeResult.providerMessage
+          ? (lang === 'ar'
+              ? `فشل التوليد: ${edgeResult.providerMessage}`
+              : `Generation failed: ${edgeResult.providerMessage}`)
+          : (lang === 'ar'
+              ? 'تعذر إكمال طلب الفيديو. افتح المشروع وتحقق من حالة المهمة.'
+              : 'The video job could not be completed. Open the project and check its status.');
       default:
         if (edgeResult.mode === 'provider' && edgeResult.ok) {
           return lang === 'ar' ? 'تم إرسال الفيديو إلى Magic Hour وبدأت المعالجة. افتح «مشاريعي» لمتابعة النتيجة.' : 'Sent to Magic Hour. Rendering has started; open My Projects to track the result.';
