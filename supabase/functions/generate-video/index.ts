@@ -27,7 +27,7 @@ Deno.serve(async (req: Request) => {
   const url = Deno.env.get('SUPABASE_URL') ?? '';
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-  const magicKey = Deno.env.get('MAGIC_HOUR_API_KEY') ?? '';
+  const magicKey = Deno.env.get('MAGIC_HOUR_API_KEY') ?? Deno.env.get('AI_VIDEO_PROVIDER_API_KEY') ?? '';
   const provider = Deno.env.get('AI_VIDEO_PROVIDER') ?? (magicKey ? 'magichour' : '');
 
   if (!url || !anonKey) {
