@@ -857,8 +857,16 @@ export const dataService = {
             status: data.status,
             provider_required: data.provider_required,
           });
-        if (projectInsertError && !isMissingTableError(projectInsertError)) {
-          throw mapSupabaseDbError(projectInsertError, 'SAVE_FAILED');
+        if (projectInsertError) {
+          // video_requests is the canonical record. A failure to create the
+          // secondary project-list mirror must not discard a valid request or
+          // prevent the video provider from receiving it.
+          console.warn('[AI Video Maker] video_projects mirror insert failed', {
+            code: projectInsertError.code ?? null,
+            message: projectInsertError.message ?? null,
+            details: projectInsertError.details ?? null,
+            hint: projectInsertError.hint ?? null,
+          });
         }
 
         return mapVideoRow(data);
