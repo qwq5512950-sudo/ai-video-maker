@@ -50,7 +50,9 @@ export function CreateVideoPage({
   const [activatingDemo, setActivatingDemo] = useState(false);
 
   const DirectionalArrow = lang === 'ar' ? ArrowLeft : ArrowRight;
-  const estimatedCredits = calculateEstimatedCredits(draft.durationSeconds, draft.style);
+  const estimatedCredits = executionMode === 'provider'
+    ? (draft.durationSeconds === 3 ? 72 : null)
+    : calculateEstimatedCredits(draft.durationSeconds, draft.style);
   const selectedStyleMeta = VIDEO_STYLES.find((s) => s.id === draft.style) ?? VIDEO_STYLES[0];
 
   const handlePromptChange = (prompt: string) => {
@@ -145,6 +147,10 @@ export function CreateVideoPage({
     }
     if (trimmed.length < 12) {
       setErrorMsg(t.studio.validationShortPrompt);
+      return;
+    }
+    if (executionMode === 'provider' && draft.durationSeconds !== 3) {
+      setErrorMsg(lang === 'ar' ? 'للتجربة ضمن رصيدك الحالي، اختر مدة 3 ثوانٍ فقط. التكلفة التقديرية المتحققة هي 72 رصيد Magic Hour.' : 'To fit your current balance, choose 3 seconds only. The verified estimate is 72 Magic Hour credits.');
       return;
     }
     if (executionMode === 'provider' && draft.durationSeconds > 10) {
@@ -382,7 +388,7 @@ export function CreateVideoPage({
                     <button
                       key={sec}
                       type="button"
-                      disabled={executionMode === 'provider' && sec > 10}
+                      disabled={executionMode === 'provider' && sec !== 3}
                       onClick={() => handleDurationChange(sec)}
                       aria-pressed={isSelected}
                       className={`min-h-[44px] rounded-xl border px-3 py-2 text-sm font-semibold font-mono-num transition-colors ${
@@ -448,7 +454,10 @@ export function CreateVideoPage({
 
               <button
                 type="button"
-                onClick={() => setExecutionMode('provider')}
+                onClick={() => {
+                  setExecutionMode('provider');
+                  if (draft.durationSeconds !== 3) handleDurationChange(3);
+                }}
                 aria-pressed={executionMode === 'provider'}
                 className={`rounded-xl border p-3.5 text-start transition-colors ${
                   executionMode === 'provider'
@@ -480,11 +489,11 @@ export function CreateVideoPage({
               <div className="text-xs text-slate-400">{t.studio.estimatedCostLabel}</div>
               <div className="flex items-baseline gap-1.5">
                 <span className="font-mono-num text-xl font-bold text-white">
-                  {estimatedCredits}
+                  {estimatedCredits ?? '—'}
                 </span>
                 <span className="text-xs text-cyan-300">{t.studio.creditsUnit}</span>
               </div>
-              <p className="text-xs text-slate-500">{executionMode === 'provider' ? (lang === 'ar' ? 'تُخصم تكلفة التوليد من حساب Magic Hour عند قبول الطلب، وليست من رصيد المنصة التجريبي.' : 'Magic Hour charges its own account when the request is accepted; this is separate from platform demo credits.') : t.studio.creditsNote}</p>
+              <p className="text-xs text-slate-500">{executionMode === 'provider' ? (lang === 'ar' ? (draft.durationSeconds === 3 ? 'تقدير موثّق من Magic Hour لنموذج LTX-2.5 بدقة 480p ولمدة 3 ثوانٍ. لن يُرسل الطلب إذا لم تكن المدة 3 ثوانٍ.' : 'اختر 3 ثوانٍ لعرض تقدير Magic Hour الصحيح.') : (draft.durationSeconds === 3 ? 'Verified Magic Hour estimate for LTX-2.5 at 480p for 3 seconds. Requests with other durations are blocked.' : 'Choose 3 seconds to show the verified Magic Hour estimate.')) : t.studio.creditsNote}</p>
             </div>
 
             <button
