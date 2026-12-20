@@ -381,27 +381,40 @@ export function CreateVideoPage({
             {/* Duration */}
             <div className="rounded-2xl border border-white/10 bg-[#10131F] p-5 space-y-3">
               <h2 className="text-sm font-semibold text-white">{t.studio.durationLabel}</h2>
-              <div className="grid grid-cols-2 gap-2.5">
-                {VIDEO_DURATIONS.map((sec) => {
-                  const isSelected = draft.durationSeconds === sec;
-                  return (
-                    <button
-                      key={sec}
-                      type="button"
-                      disabled={executionMode === 'provider' && sec !== 3}
-                      onClick={() => handleDurationChange(sec)}
-                      aria-pressed={isSelected}
-                      className={`min-h-[44px] rounded-xl border px-3 py-2 text-sm font-semibold font-mono-num transition-colors ${
-                        isSelected
-                          ? 'border-cyan-400 bg-gradient-to-r from-violet-600/25 to-cyan-500/20 text-white'
-                          : 'border-white/10 bg-[#090B12] text-slate-300 hover:border-white/25 hover:text-white'
-                      }`}
-                    >
-                      {t.durations[sec]}
-                    </button>
-                  );
-                })}
-              </div>
+              {executionMode === 'provider' ? (
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => handleDurationChange(3)}
+                    aria-pressed={draft.durationSeconds === 3}
+                    className="min-h-[48px] w-full rounded-xl border border-cyan-400 bg-gradient-to-r from-violet-600/25 to-cyan-500/20 px-3 py-3 text-sm font-semibold text-white"
+                  >
+                    {t.durations[3] ?? '3 ثوانٍ'} · 72 Credits
+                  </button>
+                  <p className="text-xs text-slate-400">{lang === 'ar' ? 'وضع Magic Hour يستخدم مدة 3 ثوانٍ فقط للتجربة ضمن رصيدك الحالي.' : 'Magic Hour mode uses a 3-second clip for this low-credit test.'}</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2.5">
+                  {VIDEO_DURATIONS.filter((sec) => sec !== 3).map((sec) => {
+                    const isSelected = draft.durationSeconds === sec;
+                    return (
+                      <button
+                        key={sec}
+                        type="button"
+                        onClick={() => handleDurationChange(sec)}
+                        aria-pressed={isSelected}
+                        className={`min-h-[44px] rounded-xl border px-3 py-2 text-sm font-semibold font-mono-num transition-colors ${
+                          isSelected
+                            ? 'border-cyan-400 bg-gradient-to-r from-violet-600/25 to-cyan-500/20 text-white'
+                            : 'border-white/10 bg-[#090B12] text-slate-300 hover:border-white/25 hover:text-white'
+                        }`}
+                      >
+                        {t.durations[sec]}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             {/* Aspect Ratio */}
