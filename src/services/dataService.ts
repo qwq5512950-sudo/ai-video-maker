@@ -198,6 +198,7 @@ export function calculateEstimatedCredits(
   style: VideoStyleId
 ): number {
   const baseByDuration: Record<DurationSeconds, number> = {
+    3: 9,
     5: 15,
     10: 25,
     15: 40,
