@@ -65,6 +65,9 @@ alter table public.video_requests add column if not exists estimated_credits int
 alter table public.video_requests add column if not exists status text;
 alter table public.video_requests add column if not exists provider_required boolean;
 alter table public.video_requests add column if not exists error_message text;
+alter table public.video_requests add column if not exists provider_name text;
+alter table public.video_requests add column if not exists provider_job_id text;
+alter table public.video_requests add column if not exists output_video_url text;
 alter table public.video_requests add column if not exists created_at timestamptz;
 alter table public.video_requests add column if not exists updated_at timestamptz;
 
