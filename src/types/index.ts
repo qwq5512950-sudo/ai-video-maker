@@ -22,7 +22,7 @@ export type VideoStyleId =
 
 export type AspectRatio = '9:16' | '16:9' | '1:1';
 
-export type DurationSeconds = 5 | 10 | 15 | 30;
+export type DurationSeconds = 3 | 5 | 10 | 15 | 30;
 
 export type VideoRequestStatus = 'saved' | 'processing' | 'completed' | 'failed';
 
