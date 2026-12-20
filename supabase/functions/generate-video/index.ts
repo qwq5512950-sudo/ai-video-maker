@@ -158,8 +158,26 @@ Deno.serve(async (req: Request) => {
       return reply({ ok: false, errorCode: 'DB_UPDATE_FAILED' }, 500);
     }
 
+    // Keep the user's project list synchronized with the canonical request row.
+    await db
+      .from('video_projects')
+      .update({
+        status: newStatus,
+        output_video_url: outputUrl,
+        provider_name: 'magichour',
+        provider_job_id: video.provider_job_id,
+        error_message: providerStatus === 'error'
+          ? JSON.stringify(result.error ?? 'Video generation failed')
+          : null,
+      })
+      .eq('request_id', requestId)
+      .eq('user_id', userId);
+
     return reply({
       ok: true,
+      mode: 'provider',
+      providerConnected: true,
+      providerName: 'magichour',
       requestId,
       status: newStatus,
       providerStatus,
@@ -231,9 +249,22 @@ Deno.serve(async (req: Request) => {
     }, 500);
   }
 
+  await db
+    .from('video_projects')
+    .update({
+      status: 'processing',
+      provider_required: true,
+      provider_name: 'magichour',
+      provider_job_id: generated.id,
+      error_message: null,
+    })
+    .eq('request_id', requestId)
+    .eq('user_id', userId);
+
   return reply({
     ok: true,
     mode: 'provider',
+    providerConnected: true,
     providerName: 'magichour',
     requestId,
     providerJobId: generated.id,
