@@ -11,7 +11,8 @@ export type EdgeMessageCode =
   | 'AUTH_REQUIRED'
   | 'VIDEO_GENERATION_FAILED'
   | 'PROVIDER_STATUS_FAILED'
-  | 'PROVIDER_ERROR';
+  | 'PROVIDER_ERROR'
+  | 'FREE_PLAN_DURATION_LIMIT';
 
 export interface EdgeDispatchResult {
   ok: boolean;
@@ -113,7 +114,9 @@ export const edgeVideoService = {
             ? 'VIDEO_GENERATION_FAILED'
             : payload.errorCode === 'PROVIDER_STATUS_FAILED'
               ? 'PROVIDER_STATUS_FAILED'
-              : payload.errorCode === 'PROJECT_NOT_FOUND'
+              : payload.errorCode === 'FREE_PLAN_DURATION_LIMIT'
+                ? 'FREE_PLAN_DURATION_LIMIT'
+                : payload.errorCode === 'PROJECT_NOT_FOUND'
                 ? 'PROVIDER_ERROR'
                 : payload.errorCode
                   ? 'PROVIDER_ERROR'
