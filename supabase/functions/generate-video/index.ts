@@ -192,7 +192,7 @@ Deno.serve(async (req: Request) => {
 
   const duration = Number(video.duration_seconds);
 
-  if (![5, 10, 15, 30].includes(duration)) {
+  if (![3, 5, 10, 15, 30].includes(duration)) {
     return reply({ ok: false, errorCode: 'INVALID_DURATION' }, 400);
   }
 
