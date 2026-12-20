@@ -205,6 +205,8 @@ Deno.serve(async (req: Request) => {
         Authorization: `Bearer ${magicKey}`,
         'Content-Type': 'application/json',
         Accept: 'application/json',
+        // Repeated dispatches for the same request must not create duplicate paid jobs.
+        'Idempotency-Key': requestId,
       },
       body: JSON.stringify({
         end_seconds: duration,
