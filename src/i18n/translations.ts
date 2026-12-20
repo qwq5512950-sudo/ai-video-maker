@@ -315,7 +315,7 @@ export const translations: Record<Language, TranslationDictionary> = {
       heroImageAlt: 'استوديو مونتاج وإنتاج فيديو داكن بإضاءة بنفسجية وسماوية',
       heroNoticeTitle: 'شفافية التشغيل في النسخة الأولية (MVP)',
       heroNoticeDesc:
-        'تتيح هذه المنصة إعداد مواصفات الفيديو وحفظ الطلبات وإدارة الرصيد والتجهيز لقاعدة بيانات Supabase. المعالجة الفعلية لتوليد ملفات الفيديو تتطلب ربط مزود ذكاء اصطناعي خارجي في المرحلة القادمة.',
+        'تتيح المنصة إعداد الفيديوهات وحفظها ومتابعتها عبر Supabase. تم ربط مزود Magic Hour لتوليد الفيديو الحقيقي؛ مدة التوليد في حساب المزود الحالي محدودة بعشر ثوانٍ.',
       specsStrip: [
         { label: 'الأبعاد المدعومة', value: '9:16 · 16:9 · 1:1' },
         { label: 'المدد المتاحة', value: '5 – 30 ثانية' },
@@ -447,12 +447,12 @@ export const translations: Record<Language, TranslationDictionary> = {
       secondsUnit: 'ثوانٍ',
       estimatedCostLabel: 'التكلفة التقديرية عند التفعيل',
       creditsUnit: 'نقطة',
-      creditsNote: 'لن يتم خصم أي نقاط الآن لأن التوليد الفعلي يتطلب ربط مزود AI مستقبلاً.',
+      creditsNote: 'تُخصم تكلفة التوليد من حساب Magic Hour عند قبول الطلب، ولا تخصم المنصة رصيد المستخدم التجريبي حالياً.',
       generateButton: 'إنشاء الفيديو',
       savingButton: 'جارٍ حفظ المواصفات...',
-      providerNoticeTitle: 'ملاحظة مهمة: يتطلب ربط مزود ذكاء اصطناعي مستقبلي',
+      providerNoticeTitle: 'التوليد الحقيقي عبر Magic Hour',
       providerNoticeBody:
-        'لا يقوم هذا النموذج الأولي بمحاكاة توليد فيديو وهمي ولا يستخدم واجهات مدفوعة. عند الضغط على «إنشاء الفيديو» يتم التحقق من المدخلات وحفظ الطلب في السجل بحالة «بانتظار مزود التوليد».',
+        'يتم إرسال طلبك إلى Magic Hour عبر الخادم باستخدام مفتاح API سري. قد تُخصم أرصدة من حساب Magic Hour، ثم يمكنك متابعة المعالجة وفتح الفيديو من صفحة «مشاريعي».',
       resultBannerTitle: 'تم حفظ طلب الفيديو في قائمة الانتظار بنجاح',
       resultBannerBody:
         'تم تسجيل جميع إعدادات المشهد في السجل. لتشغيل التوليد الفعلي وإنتاج ملف MP4، يلزم ربط مزود توليد فيديو بالذكاء الاصطناعي (مثل Runway أو Luma أو Veo) في الخادم مستقبلاً.',
@@ -693,7 +693,7 @@ export const translations: Record<Language, TranslationDictionary> = {
       heroImageAlt: 'Dark video grading and AI production studio with violet and cyan rim lighting',
       heroNoticeTitle: 'Transparent MVP Behavior',
       heroNoticeDesc:
-        'This MVP provides full prompt configuration, credit tracking, video request history, and a Supabase-ready data layer. Live video rendering requires connecting an external AI video provider in the next phase.',
+        'The platform supports video prompts, project history, and Supabase storage. Magic Hour is integrated for real video generation; the currently connected provider account supports clips up to 10 seconds.',
       specsStrip: [
         { label: 'Aspect Ratios', value: '9:16 · 16:9 · 1:1' },
         { label: 'Clip Durations', value: '5 – 30 Seconds' },
@@ -825,19 +825,19 @@ export const translations: Record<Language, TranslationDictionary> = {
       secondsUnit: 'seconds',
       estimatedCostLabel: 'Estimated Cost Upon Activation',
       creditsUnit: 'credits',
-      creditsNote: 'No credits are deducted now because live generation requires an external AI provider.',
+      creditsNote: 'Magic Hour charges its own account when it accepts a real generation request; platform demo credits are not currently billed.',
       generateButton: 'Generate Video',
       savingButton: 'Saving Request...',
-      providerNoticeTitle: 'External AI Provider Integration Required',
+      providerNoticeTitle: 'Real video generation with Magic Hour',
       providerNoticeBody:
-        'This MVP does not simulate fake AI video generation or call paid APIs. Clicking "Generate Video" validates your parameters and records the job in your history with status "Awaiting AI Provider".',
+        'Your prompt is sent securely to Magic Hour through the server using a private API key. Magic Hour credits may be charged; track rendering and open the finished video from My Projects.',
       resultBannerTitle: 'Video specification saved to your queue',
       resultBannerBody:
         'Your prompt, style, duration, and aspect ratio have been stored. Live video synthesis will activate once an external AI video provider (such as Runway, Luma, Kling, or Veo) is integrated.',
       viewHistoryCta: 'Inspect in Video History',
       previewPanelTitle: 'Specification Frame Preview',
       previewEmptyPrompt: 'Your prompt brief and selected output framing will appear here as you type.',
-      previewRequirementNote: 'Live rendering is paused pending future AI provider integration.',
+      previewRequirementNote: 'The generated video preview appears here after Magic Hour finishes rendering.',
       validationEmptyPrompt: 'Please enter a text description before submitting.',
       validationShortPrompt: 'Please provide at least 12 characters describing the scene.',
       samplePromptsLabel: 'Quick Prompt Starters',
@@ -1035,7 +1035,7 @@ export const translations: Record<Language, TranslationDictionary> = {
     },
     footer: {
       tagline: 'Bilingual AI video specification and credit management workspace.',
-      architectureNote: 'Supabase-ready MVP — requires an external AI video provider for live rendering.',
+      architectureNote: 'Supabase and Magic Hour are configured for real video generation.',
       copyright: '© 2026 AI Video Maker. All rights reserved.',
     },
   },
