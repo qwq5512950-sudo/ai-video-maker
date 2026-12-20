@@ -196,6 +196,16 @@ Deno.serve(async (req: Request) => {
     return reply({ ok: false, errorCode: 'INVALID_DURATION' }, 400);
   }
 
+  // The connected Magic Hour account is currently on the Free tier (10-second limit).
+  // Reject longer requests before calling the paid provider endpoint.
+  if (duration > 10) {
+    return reply({
+      ok: false,
+      errorCode: 'FREE_PLAN_DURATION_LIMIT',
+      message: 'The connected Magic Hour Free plan supports videos up to 10 seconds.',
+    }, 400);
+  }
+
   // Create a REAL video generation job.
   const generationResponse = await fetch(
     'https://api.magichour.ai/v1/text-to-video',
