@@ -39,7 +39,7 @@ export const VIDEO_STYLES: VideoStylePreset[] = [
   },
 ];
 
-export const VIDEO_DURATIONS: DurationSeconds[] = [5, 10, 15, 30];
+export const VIDEO_DURATIONS: DurationSeconds[] = [3, 5, 10, 15, 30];
 
 export const ASPECT_RATIOS: AspectRatio[] = ['9:16', '16:9', '1:1'];
 
