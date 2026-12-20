@@ -94,6 +94,8 @@ export function CreateVideoPage({
 
   const resolveEdgeNote = (edgeResult: EdgeDispatchResult): string => {
     switch (edgeResult.messageCode) {
+      case 'FREE_PLAN_DURATION_LIMIT':
+        return lang === 'ar' ? 'حساب Magic Hour الحالي يسمح بمقاطع حتى 10 ثوانٍ فقط. اختر 5 أو 10 ثوانٍ.' : 'The connected Magic Hour Free account supports clips up to 10 seconds. Choose 5 or 10 seconds.';
       case 'PROVIDER_ADAPTER_PENDING':
       case 'PROVIDER_NOT_CONFIGURED':
         return t.studio.edgeMessages.providerPending;
@@ -137,6 +139,10 @@ export function CreateVideoPage({
     }
     if (trimmed.length < 12) {
       setErrorMsg(t.studio.validationShortPrompt);
+      return;
+    }
+    if (executionMode === 'provider' && draft.durationSeconds > 10) {
+      setErrorMsg(lang === 'ar' ? 'حساب Magic Hour الحالي يسمح بمقاطع حتى 10 ثوانٍ فقط. اختر 5 أو 10 ثوانٍ.' : 'The connected Magic Hour Free account supports clips up to 10 seconds. Choose 5 or 10 seconds.');
       return;
     }
 
