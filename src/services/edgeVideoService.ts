@@ -78,8 +78,8 @@ export const edgeVideoService = {
           };
         }
         return {
-          ok: true,
-          mode: 'demo',
+          ok: false,
+          mode: params.mode,
           providerConnected: false,
           status: 'saved',
           messageCode: 'EDGE_FUNCTION_NOT_DEPLOYED',
@@ -132,7 +132,7 @@ export const edgeVideoService = {
 
       return {
         ok: Boolean(payload.ok ?? true),
-        mode: payload.mode === 'provider' ? 'provider' : 'demo',
+        mode: payload.mode === 'provider' ? 'provider' : params.mode,
         providerConnected: Boolean(payload.providerConnected ?? (params.mode === 'provider' && Boolean(payload.ok))),
         status: safeStatus,
         messageCode: mappedMessageCode,
@@ -144,8 +144,8 @@ export const edgeVideoService = {
       };
     } catch {
       return {
-        ok: true,
-        mode: 'demo',
+        ok: false,
+        mode: params.mode,
         providerConnected: false,
         status: 'saved',
         messageCode: 'EDGE_FUNCTION_NOT_DEPLOYED',
