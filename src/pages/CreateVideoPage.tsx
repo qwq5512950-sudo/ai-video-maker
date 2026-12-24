@@ -527,7 +527,7 @@ export function CreateVideoPage({
                 </span>
                 <span className="text-xs text-cyan-300">{t.studio.creditsUnit}</span>
               </div>
-              <p className="text-xs text-slate-500">{executionMode === 'provider' ? (lang === 'ar' ? (draft.durationSeconds === 3 ? 'آخر تكلفة أعادها Magic Hour لهذا الإعداد كانت 120 نقطة لمدة 3 ثوانٍ؛ التكلفة الفعلية قد تختلف ويجب التحقق منها لدى المزود قبل الإرسال.' : 'اختر 3 ثوانٍ لعرض تقدير Magic Hour الصحيح.') : (draft.durationSeconds === 3 ? 'Magic Hour last returned 120 credits for this 3-second setting. Actual charges can change; verify the provider's current quote before dispatch.' : 'Choose 3 seconds to show the verified Magic Hour estimate.')) : t.studio.creditsNote}</p>
+              <p className="text-xs text-slate-500">{executionMode === 'provider' ? (lang === 'ar' ? (draft.durationSeconds === 3 ? 'آخر تكلفة أعادها Magic Hour لهذا الإعداد كانت 120 نقطة لمدة 3 ثوانٍ؛ التكلفة الفعلية قد تختلف ويجب التحقق منها لدى المزود قبل الإرسال.' : 'اختر 3 ثوانٍ لعرض تقدير Magic Hour الصحيح.') : (draft.durationSeconds === 3 ? 'Magic Hour last returned 120 credits for this 3-second setting. Actual charges can change; verify the current provider quote before dispatch.' : 'Choose 3 seconds to show the verified Magic Hour estimate.')) : t.studio.creditsNote}</p>
             </div>
 
             <button
