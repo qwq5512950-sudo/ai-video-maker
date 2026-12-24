@@ -43,6 +43,7 @@ export function CreateVideoPage({
   onNavigate,
 }: CreateVideoPageProps) {
   const [executionMode, setExecutionMode] = useState<StudioExecutionMode>('demo');
+  const [targetDurationSeconds, setTargetDurationSeconds] = useState<300 | 600 | 900>(300);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [savedRequest, setSavedRequest] = useState<VideoRequest | null>(null);
   const [edgeStatusNote, setEdgeStatusNote] = useState<string | null>(null);
@@ -165,7 +166,7 @@ export function CreateVideoPage({
 
     setSubmitting(true);
     try {
-      const { request: created, edgeResult } = await onCreateRequest(draft, executionMode);
+      const { request: created, edgeResult } = await onCreateRequest({ ...draft, targetDurationSeconds }, executionMode);
       if (!created || !created.id) {
         throw new Error('SAVE_FAILED');
       }
@@ -374,6 +375,35 @@ export function CreateVideoPage({
                 );
               })}
             </div>
+          </div>
+
+
+          {/* Long-form outline: free planning only */}
+          <div className="rounded-2xl border border-cyan-400/25 bg-cyan-500/5 p-5 space-y-3">
+            <h2 className="text-sm font-semibold text-white">{lang === 'ar' ? 'مخطط الفيديو الطويل' : 'Long-form video outline'}</h2>
+            <p className="text-xs leading-relaxed text-slate-400">
+              {lang === 'ar'
+                ? 'اختر المدة لإنشاء مخطط مشاهد مجاني وحفظه في مشروعك. هذه خطوة تخطيط فقط؛ لا تنشئ فيديو ولا تخصم رصيد Magic Hour.'
+                : 'Choose a duration to create and save a free scene outline. Planning only: no video is rendered and no Magic Hour credits are used.'}
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              {([300, 600, 900] as const).map((seconds) => (
+                <button
+                  key={seconds}
+                  type="button"
+                  onClick={() => setTargetDurationSeconds(seconds)}
+                  aria-pressed={targetDurationSeconds === seconds}
+                  className={`min-h-[44px] rounded-xl border px-3 py-2 text-sm font-semibold ${targetDurationSeconds === seconds ? 'border-cyan-400 bg-cyan-500/15 text-white' : 'border-white/10 bg-[#090B12] text-slate-300'}`}
+                >
+                  {seconds / 60} {lang === 'ar' ? 'دقائق' : 'min'}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-cyan-200/80">
+              {lang === 'ar'
+                ? `سيُنشأ ${targetDurationSeconds / 10} مشهداً، مدة كل منها 10 ثوانٍ، كمخطط أولي قابل للتطوير.`
+                : `${targetDurationSeconds / 10} outline scenes, 10 seconds each, will be saved as a starting plan.`}
+            </p>
           </div>
 
           {/* Duration & Aspect Ratio */}
