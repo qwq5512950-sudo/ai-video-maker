@@ -650,6 +650,7 @@ export const translations: Record<Language, TranslationDictionary> = {
       '1:1': { label: 'مربع (1:1)', useCase: 'إنستغرام · إعلانات الشبكات' },
     },
     durations: {
+      3: '3 ثوانٍ',
       5: '5 ثوانٍ',
       10: '10 ثوانٍ',
       15: '15 ثانية',
@@ -1028,6 +1029,7 @@ export const translations: Record<Language, TranslationDictionary> = {
       '1:1': { label: 'Square (1:1)', useCase: 'Instagram · Social Feeds' },
     },
     durations: {
+      3: '3s',
       5: '5s',
       10: '10s',
       15: '15s',

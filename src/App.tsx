@@ -23,6 +23,7 @@ import type {
   PlanId,
   StudioDraft,
   UserProfile,
+  VideoGenerationSegment,
   VideoRequest,
   VideoStyleId,
 } from './types';
@@ -230,6 +231,25 @@ export default function App() {
     return result;
   };
 
+  const handleListVideoSegments = async (project: VideoRequest): Promise<VideoGenerationSegment[]> => {
+    return dataService.listVideoSegments(user?.id ?? project.userId, project.requestId ?? project.id);
+  };
+
+  const handleUpdateVideoSegment = async (params: {
+    project: VideoRequest;
+    segment: VideoGenerationSegment;
+    prompt: string;
+  }): Promise<VideoGenerationSegment> => {
+    const updated = await dataService.updateVideoSegmentPrompt({
+      userId: user?.id ?? params.project.userId,
+      requestId: params.project.requestId ?? params.project.id,
+      segmentId: params.segment.id,
+      segmentIndex: params.segment.segmentIndex,
+      prompt: params.prompt,
+    });
+    return updated;
+  };
+
   const handleUpdateProject = async (params: {
     requestId: string;
     title: string;
@@ -406,6 +426,8 @@ export default function App() {
             errorCode={requestsError}
             onRefresh={refreshRequests}
             onUpdateProject={handleUpdateProject}
+            onListVideoSegments={handleListVideoSegments}
+            onUpdateVideoSegment={handleUpdateVideoSegment}
             onDeleteProject={handleDeleteProject}
             onCheckEdgeStatus={handleCheckEdgeStatus}
             onReuseInStudio={handleReuseRequest}

@@ -27,6 +27,7 @@ import type {
   DurationSeconds,
   Language,
   PageRoute,
+  VideoGenerationSegment,
   VideoRequest,
   VideoRequestStatus,
   VideoStyleId,
@@ -39,6 +40,12 @@ interface MyProjectsPageProps {
   loading: boolean;
   errorCode: string | null;
   onRefresh: () => Promise<void>;
+  onListVideoSegments: (project: VideoRequest) => Promise<VideoGenerationSegment[]>;
+  onUpdateVideoSegment: (params: {
+    project: VideoRequest;
+    segment: VideoGenerationSegment;
+    prompt: string;
+  }) => Promise<VideoGenerationSegment>;
   onUpdateProject: (params: {
     requestId: string;
     title: string;
@@ -63,6 +70,8 @@ export function MyProjectsPage({
   errorCode,
   onRefresh,
   onUpdateProject,
+  onListVideoSegments,
+  onUpdateVideoSegment,
   onDeleteProject,
   onCheckEdgeStatus,
   onReuseInStudio,
@@ -83,6 +92,12 @@ export function MyProjectsPage({
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [checkingEdgeId, setCheckingEdgeId] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [expandedScenesId, setExpandedScenesId] = useState<string | null>(null);
+  const [sceneItems, setSceneItems] = useState<VideoGenerationSegment[]>([]);
+  const [sceneDrafts, setSceneDrafts] = useState<Record<string, string>>({});
+  const [loadingScenes, setLoadingScenes] = useState(false);
+  const [savingSceneId, setSavingSceneId] = useState<string | null>(null);
+  const [sceneError, setSceneError] = useState<string | null>(null);
 
   useEffect(() => {
     void onRefresh();
@@ -227,6 +242,44 @@ export function MyProjectsPage({
     } finally {
       setDeletingId(null);
       setConfirmDeleteId(null);
+    }
+  };
+
+  const handleToggleScenes = async (project: VideoRequest) => {
+    if (expandedScenesId === project.id) {
+      setExpandedScenesId(null);
+      setSceneError(null);
+      return;
+    }
+    setExpandedScenesId(project.id);
+    setLoadingScenes(true);
+    setSceneError(null);
+    try {
+      const items = await onListVideoSegments(project);
+      setSceneItems(items);
+      setSceneDrafts(Object.fromEntries(items.map((item) => [item.id, item.prompt])));
+      if (items.length === 0) {
+        setSceneError(lang === 'ar' ? 'لا توجد مشاهد محفوظة لهذا المشروع. أنشئ مخططاً لمدة 5 أو 10 أو 15 دقيقة أولاً.' : 'No saved scenes for this project. Create a 5, 10, or 15 minute outline first.');
+      }
+    } catch {
+      setSceneError(lang === 'ar' ? 'تعذر تحميل المشاهد. تحقق من تطبيق ترحيل قاعدة البيانات.' : 'Could not load scenes. Check that the database migration has been applied.');
+    } finally {
+      setLoadingScenes(false);
+    }
+  };
+
+  const handleSaveScene = async (project: VideoRequest, segment: VideoGenerationSegment) => {
+    setSavingSceneId(segment.id);
+    setSceneError(null);
+    try {
+      const updated = await onUpdateVideoSegment({ project, segment, prompt: sceneDrafts[segment.id] ?? segment.prompt });
+      setSceneItems((current) => current.map((item) => item.id === updated.id ? updated : item));
+      setSceneDrafts((current) => ({ ...current, [updated.id]: updated.prompt }));
+      setToastMsg(lang === 'ar' ? `تم حفظ تعديل المشهد ${updated.segmentIndex}` : `Scene ${updated.segmentIndex} saved`);
+    } catch {
+      setSceneError(lang === 'ar' ? 'تعذر حفظ المشهد. حاول مرة أخرى.' : 'Could not save this scene. Please try again.');
+    } finally {
+      setSavingSceneId(null);
     }
   };
 
@@ -504,6 +557,50 @@ export function MyProjectsPage({
                   <p className="line-clamp-3 rounded-xl border border-white/5 bg-[#090B12] p-3.5 text-sm leading-relaxed text-slate-300">
                     {project.prompt}
                   </p>
+
+                  <div className="rounded-xl border border-white/10 bg-[#090B12] p-3.5">
+                    <button
+                      type="button"
+                      onClick={() => void handleToggleScenes(project)}
+                      className="flex min-h-[40px] w-full items-center justify-between gap-3 text-start text-sm font-semibold text-cyan-200"
+                    >
+                      <span>{lang === 'ar' ? 'مشاهد الفيديو وتعديلها' : 'Video scenes and editing'}</span>
+                      <span className="text-xs text-slate-400">{expandedScenesId === project.id ? (lang === 'ar' ? 'إخفاء' : 'Hide') : (lang === 'ar' ? 'عرض المشاهد' : 'Show scenes')}</span>
+                    </button>
+                    {expandedScenesId === project.id && (
+                      <div className="mt-3 space-y-3 border-t border-white/10 pt-3">
+                        {loadingScenes ? (
+                          <p className="text-xs text-slate-400">{lang === 'ar' ? 'جارٍ تحميل المشاهد...' : 'Loading scenes...'}</p>
+                        ) : (
+                          <>
+                            {sceneItems.map((scene) => (
+                              <div key={scene.id} className="space-y-2 rounded-lg border border-white/10 p-3">
+                                <div className="flex items-center justify-between gap-2 text-xs">
+                                  <strong className="text-white">{lang === 'ar' ? `المشهد ${scene.segmentIndex}` : `Scene ${scene.segmentIndex}`}</strong>
+                                  <span className="text-slate-400">{scene.durationSeconds} {lang === 'ar' ? 'ثوانٍ' : 'sec'} · {scene.status}</span>
+                                </div>
+                                <textarea
+                                  rows={3}
+                                  value={sceneDrafts[scene.id] ?? scene.prompt}
+                                  onChange={(event) => setSceneDrafts((current) => ({ ...current, [scene.id]: event.target.value }))}
+                                  className="w-full rounded-lg border border-white/15 bg-[#10131F] p-3 text-sm leading-relaxed text-white focus:border-cyan-400 focus:outline-none"
+                                />
+                                <button
+                                  type="button"
+                                  disabled={savingSceneId === scene.id || !(sceneDrafts[scene.id] ?? scene.prompt).trim()}
+                                  onClick={() => void handleSaveScene(project, scene)}
+                                  className="inline-flex min-h-[36px] items-center justify-center rounded-lg border border-cyan-400/40 bg-cyan-500/10 px-3 py-2 text-xs font-semibold text-cyan-100 disabled:opacity-50"
+                                >
+                                  {savingSceneId === scene.id ? (lang === 'ar' ? 'جارٍ الحفظ...' : 'Saving...') : (lang === 'ar' ? 'حفظ المشهد' : 'Save scene')}
+                                </button>
+                              </div>
+                            ))}
+                            {sceneError && <p role="status" className="text-xs text-amber-200">{sceneError}</p>}
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </div>
 
                   <VideoOutputPlayer
                     status={project.status}
