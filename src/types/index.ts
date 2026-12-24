@@ -59,6 +59,20 @@ export interface VideoRequest {
 
 export type VideoProject = VideoRequest;
 
+export interface VideoGenerationSegment {
+  id: string;
+  requestId: string;
+  userId: string;
+  segmentIndex: number;
+  prompt: string;
+  durationSeconds: number;
+  status: 'queued' | 'processing' | 'completed' | 'failed';
+  providerName?: string | null;
+  providerJobId?: string | null;
+  outputVideoUrl?: string | null;
+  errorMessage?: string | null;
+}
+
 export interface StudioDraft {
   prompt: string;
   style: VideoStyleId;
