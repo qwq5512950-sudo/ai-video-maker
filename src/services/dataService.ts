@@ -15,6 +15,7 @@ import type {
   Language,
   PlanId,
   UserProfile,
+  VideoGenerationSegment,
   VideoProject,
   VideoRequest,
   VideoStyleId,
@@ -854,6 +855,101 @@ export const dataService = {
       localStorage.setItem(STORAGE_KEYS.VIDEO_OUTLINES, JSON.stringify(saved));
     }
     return totalScenes;
+  },
+
+  async listVideoSegments(userId: string, requestId: string): Promise<VideoGenerationSegment[]> {
+    if (supabase && !isLocalUser(userId)) {
+      const { data, error } = await supabase
+        .from('video_generation_segments')
+        .select('id, request_id, user_id, segment_index, prompt, duration_seconds, status, provider_name, provider_job_id, output_video_url, error_message')
+        .eq('request_id', requestId)
+        .eq('user_id', userId)
+        .order('segment_index', { ascending: true });
+      if (error) throw mapSupabaseDbError(error, 'LOAD_FAILED');
+      return (data ?? []).map((row) => ({
+        id: row.id,
+        requestId: row.request_id,
+        userId: row.user_id,
+        segmentIndex: row.segment_index,
+        prompt: row.prompt,
+        durationSeconds: row.duration_seconds,
+        status: row.status,
+        providerName: row.provider_name,
+        providerJobId: row.provider_job_id,
+        outputVideoUrl: row.output_video_url,
+        errorMessage: row.error_message,
+      }));
+    }
+
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.VIDEO_OUTLINES) || '{}') as Record<string, {
+      segments?: Array<{ segment_index: number; prompt: string; duration_seconds: number; status: VideoGenerationSegment['status'] }>;
+    }>;
+    const outline = saved[requestId];
+    return (outline?.segments ?? []).map((segment) => ({
+      id: `${requestId}-${segment.segment_index}`,
+      requestId,
+      userId,
+      segmentIndex: segment.segment_index,
+      prompt: segment.prompt,
+      durationSeconds: segment.duration_seconds,
+      status: segment.status ?? 'queued',
+    }));
+  },
+
+  async updateVideoSegmentPrompt(params: {
+    userId: string;
+    requestId: string;
+    segmentId: string;
+    segmentIndex: number;
+    prompt: string;
+  }): Promise<VideoGenerationSegment> {
+    const cleanPrompt = params.prompt.trim();
+    if (!cleanPrompt) throw new Error('PROMPT_TOO_SHORT');
+
+    if (supabase && !isLocalUser(params.userId)) {
+      const { data, error } = await supabase
+        .from('video_generation_segments')
+        .update({ prompt: cleanPrompt, updated_at: new Date().toISOString() })
+        .eq('id', params.segmentId)
+        .eq('request_id', params.requestId)
+        .eq('user_id', params.userId)
+        .select('id, request_id, user_id, segment_index, prompt, duration_seconds, status, provider_name, provider_job_id, output_video_url, error_message')
+        .single();
+      if (error) throw mapSupabaseDbError(error, 'SAVE_FAILED');
+      return {
+        id: data.id,
+        requestId: data.request_id,
+        userId: data.user_id,
+        segmentIndex: data.segment_index,
+        prompt: data.prompt,
+        durationSeconds: data.duration_seconds,
+        status: data.status,
+        providerName: data.provider_name,
+        providerJobId: data.provider_job_id,
+        outputVideoUrl: data.output_video_url,
+        errorMessage: data.error_message,
+      };
+    }
+
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.VIDEO_OUTLINES) || '{}') as Record<string, {
+      targetDurationSeconds?: number;
+      segments?: Array<{ segment_index: number; prompt: string; duration_seconds: number; status: VideoGenerationSegment['status'] }>;
+    }>;
+    const outline = saved[params.requestId];
+    if (!outline?.segments) throw new Error('SEGMENT_NOT_FOUND');
+    const target = outline.segments.find((segment) => segment.segment_index === params.segmentIndex);
+    if (!target) throw new Error('SEGMENT_NOT_FOUND');
+    target.prompt = cleanPrompt;
+    localStorage.setItem(STORAGE_KEYS.VIDEO_OUTLINES, JSON.stringify(saved));
+    return {
+      id: params.segmentId,
+      requestId: params.requestId,
+      userId: params.userId,
+      segmentIndex: target.segment_index,
+      prompt: target.prompt,
+      durationSeconds: target.duration_seconds,
+      status: target.status ?? 'queued',
+    };
   },
 
   async createVideoRequest(params: {
