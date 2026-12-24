@@ -26,6 +26,7 @@ const STORAGE_KEYS = {
   VIDEO_REQUESTS: 'avm_mvp_video_requests_v1',
   VIDEO_PROJECTS: 'avm_mvp_video_projects_v1',
   LANG: 'avm_mvp_language_v1',
+  VIDEO_OUTLINES: 'avm_mvp_video_outlines_v1',
 } as const;
 
 interface StoredLocalUser {
@@ -793,6 +794,66 @@ export const dataService = {
     return readLocalProjects()
       .filter((item) => item.userId === userId)
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  },
+
+
+  async createVideoOutline(params: {
+    userId: string;
+    requestId: string;
+    prompt: string;
+    targetDurationSeconds: 300 | 600 | 900;
+  }): Promise<number> {
+    const totalScenes = params.targetDurationSeconds / 10;
+    const phases = [
+      'افتتاحية وتمهيد بصري',
+      'تقديم الموضوع والسياق',
+      'شرح الفكرة أو الخطوة الأولى',
+      'تفاصيل ومراحل متتابعة',
+      'أمثلة وتطبيقات واقعية',
+      'النتيجة والخلاصة',
+    ];
+    const rows = Array.from({ length: totalScenes }, (_, index) => {
+      const phaseIndex = Math.min(phases.length - 1, Math.floor(index * phases.length / totalScenes));
+      const phase = phases[phaseIndex];
+      const scenePrompt = `المشهد ${index + 1} من ${totalScenes}: ${phase}. الموضوع الأساسي: ${params.prompt}. لقطة وثائقية مترابطة، انتقال طبيعي من المشهد السابق، دون نصوص مكتوبة داخل الصورة.`;
+      return {
+        request_id: params.requestId,
+        user_id: params.userId,
+        segment_index: index + 1,
+        prompt: scenePrompt,
+        duration_seconds: 10,
+        status: 'queued',
+      };
+    });
+
+    if (supabase && !isLocalUser(params.userId)) {
+      const { error: requestError } = await supabase
+        .from(SUPABASE_TABLES.videoRequests)
+        .update({ target_duration_seconds: params.targetDurationSeconds })
+        .eq('id', params.requestId)
+        .eq('user_id', params.userId);
+      if (requestError) throw mapSupabaseDbError(requestError, 'SAVE_FAILED');
+
+      const { error: projectError } = await supabase
+        .from(SUPABASE_TABLES.videoProjects)
+        .update({ target_duration_seconds: params.targetDurationSeconds })
+        .eq('request_id', params.requestId)
+        .eq('user_id', params.userId);
+      if (projectError) console.warn('[AI Video Maker] long video project mirror update failed', projectError.message);
+
+      const { error: segmentError } = await supabase
+        .from('video_generation_segments')
+        .upsert(rows, { onConflict: 'request_id,segment_index' });
+      if (segmentError) throw mapSupabaseDbError(segmentError, 'SAVE_FAILED');
+    } else {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.VIDEO_OUTLINES) || '{}') as Record<string, unknown>;
+      saved[params.requestId] = {
+        targetDurationSeconds: params.targetDurationSeconds,
+        segments: rows.map(({ request_id, user_id, ...segment }) => segment),
+      };
+      localStorage.setItem(STORAGE_KEYS.VIDEO_OUTLINES, JSON.stringify(saved));
+    }
+    return totalScenes;
   },
 
   async createVideoRequest(params: {
