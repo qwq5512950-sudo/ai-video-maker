@@ -42,7 +42,7 @@ export function CreateVideoPage({
   onRequireAuth,
   onNavigate,
 }: CreateVideoPageProps) {
-  const [executionMode, setExecutionMode] = useState<StudioExecutionMode>('provider');
+  const [executionMode, setExecutionMode] = useState<StudioExecutionMode>('demo');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [savedRequest, setSavedRequest] = useState<VideoRequest | null>(null);
   const [edgeStatusNote, setEdgeStatusNote] = useState<string | null>(null);
@@ -51,7 +51,7 @@ export function CreateVideoPage({
 
   const DirectionalArrow = lang === 'ar' ? ArrowLeft : ArrowRight;
   const estimatedCredits = executionMode === 'provider'
-    ? (draft.durationSeconds === 3 ? 72 : null)
+    ? (draft.durationSeconds === 3 ? 120 : null)
     : calculateEstimatedCredits(draft.durationSeconds, draft.style);
   const selectedStyleMeta = VIDEO_STYLES.find((s) => s.id === draft.style) ?? VIDEO_STYLES[0];
 
@@ -150,7 +150,7 @@ export function CreateVideoPage({
       return;
     }
     if (executionMode === 'provider' && draft.durationSeconds !== 3) {
-      setErrorMsg(lang === 'ar' ? 'للتجربة ضمن رصيدك الحالي، اختر مدة 3 ثوانٍ فقط. التكلفة التقديرية المتحققة هي 72 رصيد Magic Hour.' : 'To fit your current balance, choose 3 seconds only. The verified estimate is 72 Magic Hour credits.');
+      setErrorMsg(lang === 'ar' ? 'للتجربة ضمن رصيدك الحالي، اختر مدة 3 ثوانٍ فقط. آخر رد من Magic Hour حدّد تكلفة 120 نقطة لهذا الإعداد لمدة 3 ثوانٍ. كان رصيدك السابق 94 نقطة؛ استخدم الوضع التجريبي المجاني إلى أن يتوفر رصيد كافٍ.' : 'Magic Hour's last response quoted 120 credits for this 3-second setting. Your previous balance was 94, so use Free Demo mode until your provider balance is sufficient.');
       return;
     }
     if (executionMode === 'provider' && draft.durationSeconds > 10) {
@@ -203,7 +203,7 @@ export function CreateVideoPage({
               {lang === 'ar' ? 'التوليد الحقيقي عبر Magic Hour' : 'Real video generation with Magic Hour'}
             </h2>
             <p className="text-sm leading-relaxed text-amber-100/80">
-              {lang === 'ar' ? 'يرسل الوضع الافتراضي طلبك إلى Magic Hour باستخدام مفتاح محفوظ على الخادم. تُحاسب تكلفة التوليد في حساب Magic Hour، وقد تستغرق المعالجة بعض الوقت.' : 'The default mode sends your prompt to Magic Hour using a server-side API key. Generation charges your Magic Hour account and rendering may take some time.'}
+              {lang === 'ar' ? 'الوضع الافتراضي الآن مجاني ويحفظ إعداداتك فقط ولا يرسل طلب توليد. اختر Magic Hour يدويًا فقط عندما يكون لديك رصيد كافٍ؛ تُخصم تكلفة التوليد من حسابك لدى المزود.' : 'Free Demo is selected by default and only saves your settings; it does not submit a generation job. Select Magic Hour manually only when your provider account has enough credits. Charges are billed by the provider.'}
             </p>
           </div>
         </div>
@@ -390,7 +390,7 @@ export function CreateVideoPage({
                       aria-pressed={draft.durationSeconds === 3}
                       className="min-h-[44px] rounded-xl border border-cyan-400 bg-gradient-to-r from-violet-600/25 to-cyan-500/20 px-3 py-2 text-sm font-semibold text-white"
                     >
-                      {t.durations[3] ?? '3 ثوانٍ'} · 72 Credits
+                      {t.durations[3] ?? '3 ثوانٍ'} · 120 Credits
                     </button>
                     {[5, 10, 15, 30].map((sec) => (
                       <button
@@ -527,7 +527,7 @@ export function CreateVideoPage({
                 </span>
                 <span className="text-xs text-cyan-300">{t.studio.creditsUnit}</span>
               </div>
-              <p className="text-xs text-slate-500">{executionMode === 'provider' ? (lang === 'ar' ? (draft.durationSeconds === 3 ? 'تقدير موثّق من Magic Hour لنموذج LTX-2.5 بدقة 480p ولمدة 3 ثوانٍ. لن يُرسل الطلب إذا لم تكن المدة 3 ثوانٍ.' : 'اختر 3 ثوانٍ لعرض تقدير Magic Hour الصحيح.') : (draft.durationSeconds === 3 ? 'Verified Magic Hour estimate for LTX-2.5 at 480p for 3 seconds. Requests with other durations are blocked.' : 'Choose 3 seconds to show the verified Magic Hour estimate.')) : t.studio.creditsNote}</p>
+              <p className="text-xs text-slate-500">{executionMode === 'provider' ? (lang === 'ar' ? (draft.durationSeconds === 3 ? 'آخر تكلفة أعادها Magic Hour لهذا الإعداد كانت 120 نقطة لمدة 3 ثوانٍ؛ التكلفة الفعلية قد تختلف ويجب التحقق منها لدى المزود قبل الإرسال.' : 'اختر 3 ثوانٍ لعرض تقدير Magic Hour الصحيح.') : (draft.durationSeconds === 3 ? 'Magic Hour last returned 120 credits for this 3-second setting. Actual charges can change; verify the provider's current quote before dispatch.' : 'Choose 3 seconds to show the verified Magic Hour estimate.')) : t.studio.creditsNote}</p>
             </div>
 
             <button
