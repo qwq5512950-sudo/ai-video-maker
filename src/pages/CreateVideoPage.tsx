@@ -150,7 +150,7 @@ export function CreateVideoPage({
       return;
     }
     if (executionMode === 'provider' && draft.durationSeconds !== 3) {
-      setErrorMsg(lang === 'ar' ? 'للتجربة ضمن رصيدك الحالي، اختر مدة 3 ثوانٍ فقط. آخر رد من Magic Hour حدّد تكلفة 120 نقطة لهذا الإعداد لمدة 3 ثوانٍ. كان رصيدك السابق 94 نقطة؛ استخدم الوضع التجريبي المجاني إلى أن يتوفر رصيد كافٍ.' : 'Magic Hour's last response quoted 120 credits for this 3-second setting. Your previous balance was 94, so use Free Demo mode until your provider balance is sufficient.');
+      setErrorMsg(lang === 'ar' ? 'للتجربة ضمن رصيدك الحالي، اختر مدة 3 ثوانٍ فقط. آخر رد من Magic Hour حدّد تكلفة 120 نقطة لهذا الإعداد لمدة 3 ثوانٍ. كان رصيدك السابق 94 نقطة؛ استخدم الوضع التجريبي المجاني إلى أن يتوفر رصيد كافٍ.' : 'Magic Hour last response quoted 120 credits for this 3-second setting. Your previous balance was 94, so use Free Demo mode until your provider balance is sufficient.');
       return;
     }
     if (executionMode === 'provider' && draft.durationSeconds > 10) {
