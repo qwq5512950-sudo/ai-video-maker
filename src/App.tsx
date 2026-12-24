@@ -168,6 +168,14 @@ export default function App() {
       durationSeconds: nextDraft.durationSeconds,
       aspectRatio: nextDraft.aspectRatio,
     });
+    if (nextDraft.targetDurationSeconds) {
+      await dataService.createVideoOutline({
+        userId: created.userId,
+        requestId: created.id,
+        prompt: nextDraft.prompt,
+        targetDurationSeconds: nextDraft.targetDurationSeconds,
+      });
+    }
     const edgeResult = await edgeVideoService.dispatchVideoRequest({
       requestId: created.id,
       userId: created.userId,
