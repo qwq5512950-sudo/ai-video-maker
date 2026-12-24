@@ -64,6 +64,7 @@ export interface StudioDraft {
   style: VideoStyleId;
   durationSeconds: DurationSeconds;
   aspectRatio: AspectRatio;
+  targetDurationSeconds?: 300 | 600 | 900;
 }
 
 export interface PricingPlan {
